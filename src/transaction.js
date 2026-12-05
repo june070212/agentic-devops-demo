@@ -1,10 +1,15 @@
 // banking-utils / src / transaction.js
 // Transaction processing module.
 
-// BUG: formatCurrency is duplicated here — also exists in account.js and utils.js.
-// Should import from utils.js instead.
-function formatCurrency(amount) {
-  return "$" + amount.toFixed(2);
+const { formatCurrency, validateAmount } = require("./utils");
+
+function assertValidAmount(value, name) {
+  if (!validateAmount(value)) {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new TypeError(`${name} must be a finite number`);
+    }
+    throw new RangeError(`${name} must be non-negative`);
+  }
 }
 
 /**
@@ -14,6 +19,11 @@ function formatCurrency(amount) {
  * @returns {number} fee amount
  */
 function calculateFee(amount, feePercent) {
+  assertValidAmount(amount, "amount");
+  assertValidAmount(feePercent, "feePercent");
+  if (feePercent > 100) {
+    throw new RangeError("feePercent must not exceed 100");
+  }
   return amount * (feePercent / 100);
 }
 
@@ -38,10 +48,13 @@ function processTransaction(from, to, amount, feePercent = 1.5) {
  * @param {{ from: string, to: string, amount: number }[]} transactions
  */
 function getTransactionSummary(transactions) {
-  const totalAmount = transactions.reduce((sum, t) => sum + t.amount, 0);
+  const totalCents = transactions.reduce((sum, t) => {
+    assertValidAmount(t.amount, "amount");
+    return sum + Math.round(t.amount * 100);
+  }, 0);
   return {
     count: transactions.length,
-    totalAmount: formatCurrency(totalAmount),
+    totalAmount: formatCurrency(totalCents / 100),
   };
 }
 
