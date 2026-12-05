@@ -1,20 +1,25 @@
 // banking-utils / src / transaction.js
 // Transaction processing module.
 
-// BUG: formatCurrency is duplicated here — also exists in account.js and utils.js.
-// Should import from utils.js instead.
-function formatCurrency(amount) {
-  return "$" + amount.toFixed(2);
+const { formatCurrency, validateAmount } = require("./utils");
+
+function requireValidAmount(amount, name) {
+  if (!validateAmount(amount)) {
+    throw new RangeError(`${name} must be a non-negative finite number`);
+  }
+  return amount;
 }
 
 /**
- * Calculate the transaction fee.
+ * Calculate the transaction fee. Inputs must be non-negative finite numbers.
  * @param {number} amount     – transaction amount
  * @param {number} feePercent – fee as a percentage (e.g. 1.5 for 1.5%)
  * @returns {number} fee amount
  */
 function calculateFee(amount, feePercent) {
-  return amount * (feePercent / 100);
+  requireValidAmount(amount, "amount");
+  requireValidAmount(feePercent, "feePercent");
+  return requireValidAmount(amount * (feePercent / 100), "fee");
 }
 
 /**
@@ -22,7 +27,7 @@ function calculateFee(amount, feePercent) {
  */
 function processTransaction(from, to, amount, feePercent = 1.5) {
   const fee = calculateFee(amount, feePercent);
-  const total = amount + fee;
+  const total = requireValidAmount(amount + fee, "total");
   return {
     from,
     to,
@@ -34,11 +39,21 @@ function processTransaction(from, to, amount, feePercent = 1.5) {
 }
 
 /**
- * Summarise a list of raw transaction records.
+ * Summarise a list of raw transaction records with non-negative finite amounts.
  * @param {{ from: string, to: string, amount: number }[]} transactions
  */
 function getTransactionSummary(transactions) {
-  const totalAmount = transactions.reduce((sum, t) => sum + t.amount, 0);
+  if (!Array.isArray(transactions)) {
+    throw new TypeError("transactions must be an array");
+  }
+  let totalAmount = 0;
+  for (const transaction of transactions) {
+    if (transaction === null || typeof transaction !== "object" || Array.isArray(transaction)) {
+      throw new TypeError("Each transaction must be a record");
+    }
+    const amount = requireValidAmount(transaction.amount, "transaction amount");
+    totalAmount = requireValidAmount(totalAmount + amount, "totalAmount");
+  }
   return {
     count: transactions.length,
     totalAmount: formatCurrency(totalAmount),

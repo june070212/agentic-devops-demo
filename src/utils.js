@@ -1,14 +1,15 @@
 // banking-utils / src / utils.js
-// Shared utilities — currently unused because account.js and transaction.js
-// each have their own copy of formatCurrency.  The agent should refactor the
-// other modules to import from here instead.
+// Shared currency formatting and amount validation utilities.
 
 /**
- * Format a numeric amount as a US-dollar string.
+ * Format a finite numeric amount as a US-dollar string. Negative values are allowed.
  * @param {number} amount
- * @returns {string} e.g. "$1,234.56" (simplified — no thousands separator)
+ * @returns {string} e.g. "$1234.56" (no thousands separator)
  */
 function formatCurrency(amount) {
+  if (!Number.isFinite(amount)) {
+    throw new TypeError("amount must be a finite number");
+  }
   return "$" + amount.toFixed(2);
 }
 
@@ -18,7 +19,7 @@ function formatCurrency(amount) {
  * @returns {boolean}
  */
 function validateAmount(amount) {
-  return typeof amount === "number" && amount >= 0 && isFinite(amount);
+  return Number.isFinite(amount) && amount >= 0;
 }
 
 module.exports = { formatCurrency, validateAmount };
