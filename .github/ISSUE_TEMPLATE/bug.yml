@@ -1,0 +1,11 @@
+name: Bug report
+description: Something is wrong in banking-utils
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: Steps, expected and actual result
+    validations:
+      required: true

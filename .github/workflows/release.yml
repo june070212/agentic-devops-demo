@@ -1,0 +1,22 @@
+name: Release
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Deploy (simulated)
+        run: echo "Simulated deploy of ${{ github.sha }} — a real job would exchange the OIDC token for short-lived cloud credentials."

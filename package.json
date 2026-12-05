@@ -1,0 +1,11 @@
+{
+  "name": "banking-utils",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Small banking utility library (demo repo with intentional bugs for the agent to fix)",
+  "scripts": {
+    "test": "node --test test/account.test.js test/transaction.test.js",
+    "lint": "node -e \"const fs=require('fs');const files=['src/account.js','src/transaction.js','src/utils.js'];let ok=true;files.forEach(f=>{const c=fs.readFileSync(f,'utf8');if(/\\t/.test(c)){console.log(f+': contains tabs');ok=false}});if(ok)console.log('Lint passed: no issues found.');else{console.log('Lint failed.');process.exit(1)}\"",
+    "build": "echo Build complete — no compilation needed for plain JS"
+  }
+}
