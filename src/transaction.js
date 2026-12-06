@@ -14,7 +14,10 @@ function formatCurrency(amount) {
  * @returns {number} fee amount
  */
 function calculateFee(amount, feePercent) {
-  return amount * (feePercent / 100);
+  if (!Number.isFinite(feePercent) || feePercent < 0) {
+    throw new RangeError("feePercent must be finite and non-negative");
+  }
+  return Math.round(amount * feePercent) / 100;
 }
 
 /**

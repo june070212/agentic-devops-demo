@@ -13,6 +13,22 @@ describe("calculateFee", () => {
     const fee = calculateFee(500, 2);
     assert.strictEqual(fee, 10);
   });
+
+  it("should round fees to the nearest cent", () => {
+    assert.strictEqual(calculateFee(10.05, 1.5), 0.15);
+    assert.strictEqual(calculateFee(10.05, 1.6), 0.16);
+    assert.strictEqual(calculateFee(1, 0.5), 0.01);
+  });
+
+  it("should allow a zero fee percent", () => {
+    assert.strictEqual(calculateFee(100, 0), 0);
+  });
+
+  it("should reject negative or non-finite fee percentages", () => {
+    for (const feePercent of [-2, -0.01, NaN, Infinity, -Infinity]) {
+      assert.throws(() => calculateFee(100, feePercent), RangeError);
+    }
+  });
 });
 
 describe("processTransaction", () => {
@@ -23,6 +39,16 @@ describe("processTransaction", () => {
     assert.strictEqual(result.amount, "$100.00");
     assert.strictEqual(result.fee, "$1.50");
     assert.strictEqual(result.total, "$101.50");
+  });
+
+  it("should use the rounded fee when calculating the total", () => {
+    const result = processTransaction("Alice", "Bob", 10.004, 1.54);
+    assert.strictEqual(result.fee, "$0.15");
+    assert.strictEqual(result.total, "$10.15");
+  });
+
+  it("should reject an invalid fee percent", () => {
+    assert.throws(() => processTransaction("Alice", "Bob", 100, -2), RangeError);
   });
 });
 
