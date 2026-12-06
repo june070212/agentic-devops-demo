@@ -1,20 +1,25 @@
 // banking-utils / src / transaction.js
 // Transaction processing module.
 
-// BUG: formatCurrency is duplicated here — also exists in account.js and utils.js.
-// Should import from utils.js instead.
-function formatCurrency(amount) {
-  return "$" + amount.toFixed(2);
+const { formatCurrency, validateAmount } = require("./utils");
+
+function requireAmount(value, name) {
+  if (!validateAmount(value)) {
+    throw new RangeError(name + " must be a non-negative finite number");
+  }
+  return value;
 }
 
 /**
- * Calculate the transaction fee.
+ * Calculate the transaction fee. Inputs must be non-negative finite numbers.
  * @param {number} amount     – transaction amount
  * @param {number} feePercent – fee as a percentage (e.g. 1.5 for 1.5%)
  * @returns {number} fee amount
  */
 function calculateFee(amount, feePercent) {
-  return amount * (feePercent / 100);
+  requireAmount(amount, "amount");
+  requireAmount(feePercent, "feePercent");
+  return requireAmount(amount * (feePercent / 100), "fee");
 }
 
 /**
@@ -22,7 +27,7 @@ function calculateFee(amount, feePercent) {
  */
 function processTransaction(from, to, amount, feePercent = 1.5) {
   const fee = calculateFee(amount, feePercent);
-  const total = amount + fee;
+  const total = requireAmount(amount + fee, "total");
   return {
     from,
     to,
@@ -38,7 +43,17 @@ function processTransaction(from, to, amount, feePercent = 1.5) {
  * @param {{ from: string, to: string, amount: number }[]} transactions
  */
 function getTransactionSummary(transactions) {
-  const totalAmount = transactions.reduce((sum, t) => sum + t.amount, 0);
+  if (!Array.isArray(transactions)) {
+    throw new TypeError("transactions must be an array");
+  }
+  let totalAmount = 0;
+  for (const transaction of transactions) {
+    if (transaction === null || typeof transaction !== "object" || Array.isArray(transaction)) {
+      throw new TypeError("each transaction must be a record");
+    }
+    const amount = requireAmount(transaction.amount, "transaction amount");
+    totalAmount = requireAmount(totalAmount + amount, "totalAmount");
+  }
   return {
     count: transactions.length,
     totalAmount: formatCurrency(totalAmount),
