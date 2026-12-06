@@ -30,6 +30,21 @@ describe("calculateInterest", () => {
     const result = calculateInterest(1000, 5, 0);
     assert.strictEqual(result, 0);
   });
+
+  it("should return 0 for a 0% interest rate", () => {
+    const result = calculateInterest(1000, 0, 1);
+    assert.strictEqual(result, 0);
+  });
+
+  it("should return 0 for a zero principal", () => {
+    const result = calculateInterest(0, 5, 1);
+    assert.strictEqual(result, 0);
+  });
+
+  it("should calculate interest for a fractional rate and year", () => {
+    const result = calculateInterest(1000, 2.5, 0.5);
+    assert.strictEqual(result, 12.5);
+  });
 });
 
 describe("calculateCompoundInterest", () => {
