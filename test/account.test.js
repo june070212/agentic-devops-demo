@@ -7,12 +7,6 @@ const {
   getAccountSummary,
 } = require("../src/account");
 
-// ──────────────────────────────────────────────
-// These tests define the CORRECT behaviour.
-// The current code has a bug in calculateInterest
-// so several of these will FAIL until it is fixed.
-// ──────────────────────────────────────────────
-
 describe("calculateInterest", () => {
   it("should calculate simple interest correctly", () => {
     // $1 000 at 5 % for 1 year → $50
@@ -28,6 +22,11 @@ describe("calculateInterest", () => {
 
   it("should return 0 for 0 years", () => {
     const result = calculateInterest(1000, 5, 0);
+    assert.strictEqual(result, 0);
+  });
+
+  it("should return 0 for a 0% interest rate", () => {
+    const result = calculateInterest(1000, 0, 1);
     assert.strictEqual(result, 0);
   });
 });
