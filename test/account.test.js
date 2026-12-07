@@ -30,6 +30,11 @@ describe("calculateInterest", () => {
     const result = calculateInterest(1000, 5, 0);
     assert.strictEqual(result, 0);
   });
+
+  it("should return 0 for a 0% interest rate", () => {
+    assert.strictEqual(calculateInterest(1000, 0, 1), 0);
+    assert.strictEqual(calculateInterest(1000, 0, 0), 0);
+  });
 });
 
 describe("calculateCompoundInterest", () => {
@@ -47,5 +52,11 @@ describe("getAccountSummary", () => {
     assert.strictEqual(summary.balance, "$1000.00");
     assert.strictEqual(summary.annualInterest, "$50.00");
     assert.strictEqual(summary.projectedBalance, "$1050.00");
+  });
+
+  it("should leave the projected balance unchanged at 0% interest", () => {
+    const summary = getAccountSummary("Alice", 1000, 0);
+    assert.strictEqual(summary.annualInterest, "$0.00");
+    assert.strictEqual(summary.projectedBalance, "$1000.00");
   });
 });
