@@ -1,11 +1,7 @@
 // banking-utils / src / transaction.js
 // Transaction processing module.
 
-// BUG: formatCurrency is duplicated here — also exists in account.js and utils.js.
-// Should import from utils.js instead.
-function formatCurrency(amount) {
-  return "$" + amount.toFixed(2);
-}
+const { formatCurrency } = require("./utils");
 
 /**
  * Calculate the transaction fee.
