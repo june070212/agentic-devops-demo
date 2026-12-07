@@ -1,5 +1,5 @@
 'use strict';
-// SECURITY DEMO — intentionally vulnerable (reflected XSS). Do not merge.
+// Banking-utils HTTP server.
 const http = require('http');
 const { getAccountSummary } = require('./account');
 
@@ -14,7 +14,14 @@ function escapeHtml(value) {
 }
 
 function handler(req, res) {
-  const url = new URL(req.url, 'http://localhost');
+  let url;
+  try {
+    url = new URL(req.url, 'http://localhost');
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request');
+    return;
+  }
   const id = url.searchParams.get('id') || '';
   const balance = Number(url.searchParams.get('balance')) || 0;
   const summary = JSON.stringify(getAccountSummary(id, balance, 0.02));

@@ -1,11 +1,7 @@
 // banking-utils / src / account.js
 // Account management module for a regulated banking application.
 
-// BUG: formatCurrency is duplicated here — it also exists in utils.js and transaction.js.
-// This violates DRY and makes maintenance harder.
-function formatCurrency(amount) {
-  return "$" + amount.toFixed(2);
-}
+const { formatCurrency } = require("./utils");
 
 /**
  * Calculate simple interest on a principal amount.
