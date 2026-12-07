@@ -18,8 +18,7 @@ function formatCurrency(amount) {
  * @returns {number} interest earned
  */
 function calculateInterest(principal, annualRate, years) {
-  // BUG: divides instead of multiplying — produces wrong results.
-  return principal / annualRate * years;
+  return principal * (annualRate / 100) * years;
 }
 
 /**
