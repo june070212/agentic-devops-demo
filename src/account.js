@@ -70,6 +70,9 @@ function calculateInterest(principal, annualRate, years) {
 function calculateCompoundInterest(principal, annualRate, years) {
   validateInterestInputs(principal, annualRate, years);
   if (principal === 0 || annualRate === 0 || years === 0) return 0;
+  // One year of compound interest is exactly one year of simple interest.
+  // Avoid logarithm and exponential rounding at the finite range boundary.
+  if (years === 1) return calculateInterest(principal, annualRate, 1);
   const rate = annualRate / 100;
   const logGrowth = Math.log1p(rate);
   const exponent = rate < 2 ** -1022
