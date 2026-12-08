@@ -54,6 +54,7 @@ describe('HTTP handler', () => {
       const response = respond(url);
       assert.strictEqual(response.status, 200);
       assert.strictEqual(response.headers['Content-Type'], 'text/html; charset=utf-8');
+      assert.strictEqual(response.headers['Cache-Control'], 'no-store');
       assert.match(response.body, url.includes('100.25') ? /\$100\.25/ : /\$0\.00/);
     }
   });
@@ -63,6 +64,7 @@ describe('HTTP handler', () => {
       const response = respond(`/?balance=${encodeURIComponent(balance)}`);
       assert.strictEqual(response.status, 400);
       assert.strictEqual(response.headers['Content-Type'], 'text/plain; charset=utf-8');
+      assert.strictEqual(response.headers['Cache-Control'], 'no-store');
       assert.strictEqual(response.body, 'Invalid balance');
     }
   });
@@ -70,12 +72,14 @@ describe('HTTP handler', () => {
   it('returns 400 when the projected balance overflows', () => {
     const response = respond(`/?balance=${encodeURIComponent(Number.MAX_VALUE)}`);
     assert.strictEqual(response.status, 400);
+    assert.strictEqual(response.headers['Cache-Control'], 'no-store');
     assert.strictEqual(response.body, 'Balance exceeds the supported numeric range');
   });
 
   it('returns 400 for malformed URLs', () => {
     const response = respond('http://[');
     assert.strictEqual(response.status, 400);
+    assert.strictEqual(response.headers['Cache-Control'], 'no-store');
     assert.strictEqual(response.body, 'Bad Request');
   });
 
@@ -114,12 +118,14 @@ describe('HTTP handler', () => {
       assert.doesNotThrow(() => serverModule.exports.handler({ url: '/?id=private&balance=10' }, response));
       assert.strictEqual(response.status, 500);
       assert.strictEqual(response.headers['Content-Type'], 'text/plain; charset=utf-8');
+      assert.strictEqual(response.headers['Cache-Control'], 'no-store');
       assert.strictEqual(response.body, 'Internal Server Error');
       assert.deepStrictEqual(messages, [['Account summary calculation failed']]);
 
       shouldFail = false;
       serverModule.exports.handler({ url: '/?balance=10' }, response);
       assert.strictEqual(response.status, 200);
+      assert.strictEqual(response.headers['Cache-Control'], 'no-store');
       assert.match(response.body, /\$10\.00/);
     }
   });

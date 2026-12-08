@@ -15,6 +15,21 @@ describe("calculateFee", () => {
     assert.strictEqual(fee, 10);
   });
 
+  it("preserves representable fees when percentage division underflows", () => {
+    for (const percentage of [Number.MIN_VALUE, 1e-320, 1e-308]) {
+      const expected = (1e308 * percentage) / 100;
+      const actual = calculateFee(1e308, percentage);
+      assert.ok(actual > 0);
+      assert.ok(Math.abs(actual / expected - 1) < 1e-12,
+        `${actual} should approximate ${expected}`);
+    }
+  });
+
+  it("supports subnormal fees and unavoidable final underflow", () => {
+    assert.strictEqual(calculateFee(Number.MIN_VALUE, 100), Number.MIN_VALUE);
+    assert.strictEqual(calculateFee(Number.MIN_VALUE, 1), 0);
+  });
+
   it("rejects invalid amounts and fee percentages", () => {
     for (const invalid of ["100", null, undefined, NaN, Infinity, -Infinity, -1]) {
       assert.throws(() => calculateFee(invalid, 1.5), RangeError);
@@ -29,6 +44,8 @@ describe("calculateFee", () => {
   it("allows zero amounts and zero fees", () => {
     assert.strictEqual(calculateFee(0, 1.5), 0);
     assert.strictEqual(calculateFee(100, 0), 0);
+    assert.strictEqual(calculateFee(0, Number.MAX_VALUE), 0);
+    assert.strictEqual(calculateFee(Number.MAX_VALUE, 0), 0);
   });
 });
 
