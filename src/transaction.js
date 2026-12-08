@@ -2,6 +2,7 @@
 // Transaction processing module.
 
 const { formatCurrency, validateAmount } = require("./utils");
+const { calculateInterest } = require("./account");
 
 function checkAmount(amount, name) {
   if (!validateAmount(amount)) {
@@ -34,7 +35,9 @@ const UNITS_PER_CENT = 10n ** 322n;
 function calculateFee(amount, feePercent) {
   checkAmount(amount, "amount");
   checkAmount(feePercent, "feePercent");
-  return checkAmount(amount * (feePercent / 100), "fee");
+  // A fee is the same percentage product as one year of simple interest.
+  // Reuse its range-safe calculation so tiny percentages are not lost.
+  return calculateInterest(amount, feePercent, 1);
 }
 
 /**
