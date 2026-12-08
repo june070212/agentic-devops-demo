@@ -7,11 +7,7 @@ const {
   getAccountSummary,
 } = require("../src/account");
 
-// ──────────────────────────────────────────────
-// These tests define the CORRECT behaviour.
-// The current code has a bug in calculateInterest
-// so several of these will FAIL until it is fixed.
-// ──────────────────────────────────────────────
+// These tests define the expected account calculation behaviour.
 
 describe("calculateInterest", () => {
   it("should calculate simple interest correctly", () => {
@@ -59,4 +55,38 @@ describe("getAccountSummary", () => {
     assert.strictEqual(summary.annualInterest, "$0.00");
     assert.strictEqual(summary.projectedBalance, "$1000.00");
   });
+
+  it("rejects invalid balances before addition", () => {
+    for (const balance of ["1000", null, undefined, NaN, Infinity, -1]) {
+      assert.throws(() => getAccountSummary("Alice", balance, 5), RangeError);
+    }
+  });
+
+  it("rejects projected balance overflow", () => {
+    assert.throws(() => getAccountSummary("Alice", Number.MAX_VALUE, 100), RangeError);
+  });
+});
+
+describe("interest input validation", () => {
+  for (const calculate of [calculateInterest, calculateCompoundInterest]) {
+    it(`${calculate.name} rejects invalid inputs in every position`, () => {
+      for (const invalid of ["5", null, undefined, NaN, Infinity, -Infinity, -1]) {
+        for (let index = 0; index < 3; index += 1) {
+          const args = [1000, 5, 1];
+          args[index] = invalid;
+          assert.throws(() => calculate(...args), RangeError);
+        }
+      }
+    });
+
+    it(`${calculate.name} rejects overflow`, () => {
+      assert.throws(() => calculate(Number.MAX_VALUE, 100, 2), RangeError);
+    });
+
+    it(`${calculate.name} preserves zero cases with large finite inputs`, () => {
+      assert.strictEqual(calculate(0, Number.MAX_VALUE, Number.MAX_VALUE), 0);
+      assert.strictEqual(calculate(Number.MAX_VALUE, 0, Number.MAX_VALUE), 0);
+      assert.strictEqual(calculate(Number.MAX_VALUE, Number.MAX_VALUE, 0), 0);
+    });
+  }
 });
