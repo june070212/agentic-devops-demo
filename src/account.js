@@ -56,6 +56,8 @@ function scaledProduct(...factors) {
 function calculateInterest(principal, annualRate, years) {
   validateInterestInputs(principal, annualRate, years);
   if (principal === 0 || annualRate === 0 || years === 0) return 0;
+  // At 100%, a single multiplication avoids extra rounding for subnormals.
+  if (annualRate === 100) return checkResult(principal * years);
   const rate = annualRate / 100;
   const annualInterest = principal * rate;
   const result = annualInterest * years;
