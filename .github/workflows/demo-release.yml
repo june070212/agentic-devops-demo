@@ -1,0 +1,12 @@
+name: Demo release
+# Non-production target for the Spec Generator demo auto-approve option. Never targets production.
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: demo
+    steps:
+      - name: Deploy to demo (simulated, non-production)
+        run: echo "Simulated non-production demo deploy of $GITHUB_SHA. No checkout, cloud credentials or OIDC token are used."
