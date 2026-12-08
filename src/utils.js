@@ -39,4 +39,3 @@ function validateAmount(amount) {
 }
 
 module.exports = { formatCurrency, validateAmount };
-	// demo(seed): tab-indented line, npm run lint must fail
