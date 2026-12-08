@@ -10,6 +10,21 @@ function checkAmount(amount, name) {
   return amount;
 }
 
+function formatCents(cents) {
+  return "$" + (cents / 100n) + "." + (cents % 100n).toString().padStart(2, "0");
+}
+
+// Every finite Number's decimal representation fits into units of 10^-324.
+// BigInt accumulation preserves decimal ties without binary addition errors.
+function decimalUnits(amount) {
+  const [coefficient, exponent = "0"] = amount.toString().split("e");
+  const [whole, fraction = ""] = coefficient.split(".");
+  return BigInt(whole + fraction) * 10n ** BigInt(Number(exponent) - fraction.length + 324);
+}
+
+const MAX_UNITS = decimalUnits(Number.MAX_VALUE);
+const UNITS_PER_CENT = 10n ** 322n;
+
 /**
  * Calculate the transaction fee.
  * @param {number} amount     – non-negative finite transaction amount
@@ -24,39 +39,48 @@ function calculateFee(amount, feePercent) {
 
 /**
  * Process a single transaction between two parties.
+ * Round the amount and fee to cents before calculating the total.
  */
 function processTransaction(from, to, amount, feePercent = 1.5) {
   const fee = calculateFee(amount, feePercent);
-  const total = checkAmount(amount + fee, "total");
+  checkAmount(amount + fee, "total");
+  const formattedAmount = formatCurrency(amount);
+  const formattedFee = formatCurrency(fee);
+  const totalCents = BigInt(formattedAmount.slice(1).replace(".", "")) +
+    BigInt(formattedFee.slice(1).replace(".", ""));
   return {
     from,
     to,
-    amount: formatCurrency(amount),
-    fee: formatCurrency(fee),
-    total: formatCurrency(total),
+    amount: formattedAmount,
+    fee: formattedFee,
+    total: formatCents(totalCents),
     timestamp: new Date().toISOString(),
   };
 }
 
 /**
- * Summarise a list of raw transaction records.
+ * Summarise a list of raw transaction records, rounding only the aggregate.
  * @param {{ from: string, to: string, amount: number }[]} transactions
  */
 function getTransactionSummary(transactions) {
   if (!Array.isArray(transactions)) {
     throw new TypeError("transactions must be an array");
   }
-  let totalAmount = 0;
+  let totalUnits = 0n;
   for (const transaction of transactions) {
     if (transaction === null || typeof transaction !== "object" || Array.isArray(transaction)) {
       throw new TypeError("each transaction must be a record");
     }
-    checkAmount(transaction.amount, "transaction amount");
-    totalAmount = checkAmount(totalAmount + transaction.amount, "total amount");
+    const amount = checkAmount(transaction.amount, "transaction amount");
+    totalUnits += decimalUnits(amount);
+    if (totalUnits > MAX_UNITS) {
+      throw new RangeError("total amount exceeds the supported numeric range");
+    }
   }
+  const totalCents = (totalUnits + UNITS_PER_CENT / 2n) / UNITS_PER_CENT;
   return {
     count: transactions.length,
-    totalAmount: formatCurrency(totalAmount),
+    totalAmount: formatCents(totalCents),
   };
 }
 

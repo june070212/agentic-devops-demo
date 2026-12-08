@@ -78,6 +78,51 @@ describe('HTTP handler', () => {
     assert.strictEqual(response.status, 400);
     assert.strictEqual(response.body, 'Bad Request');
   });
+
+  it('contains unexpected calculation and serialization failures without leaking details', () => {
+    for (const fail of [
+      () => { throw new Error('private account details'); },
+      () => ({ toJSON() { throw new Error('private serialization details'); } }),
+    ]) {
+      const messages = [];
+      const serverModule = { exports: {} };
+      let shouldFail = true;
+      const serverRequire = (name) => {
+        if (name === './account') {
+          return { getAccountSummary: (...args) => shouldFail
+            ? fail()
+            : require('../src/account').getAccountSummary(...args) };
+        }
+        if (name === 'http') return require('http');
+        return require(`../src/${name}`);
+      };
+      const source = readFileSync(require.resolve('../src/server'), 'utf8');
+      runInNewContext(source, {
+        require: serverRequire,
+        module: serverModule,
+        URL,
+        RangeError,
+        console: { error: (...args) => messages.push(args) },
+      });
+      const response = {
+        writeHead(status, headers) {
+          this.status = status;
+          this.headers = headers;
+        },
+        end(body) { this.body = body; },
+      };
+      assert.doesNotThrow(() => serverModule.exports.handler({ url: '/?id=private&balance=10' }, response));
+      assert.strictEqual(response.status, 500);
+      assert.strictEqual(response.headers['Content-Type'], 'text/plain; charset=utf-8');
+      assert.strictEqual(response.body, 'Internal Server Error');
+      assert.deepStrictEqual(messages, [['Account summary calculation failed']]);
+
+      shouldFail = false;
+      serverModule.exports.handler({ url: '/?balance=10' }, response);
+      assert.strictEqual(response.status, 200);
+      assert.match(response.body, /\$10\.00/);
+    }
+  });
 });
 
 describe('server port configuration', () => {
