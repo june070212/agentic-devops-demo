@@ -49,6 +49,19 @@ describe("processTransaction", () => {
   it("rejects total overflow", () => {
     assert.throws(() => processTransaction("Alice", "Bob", Number.MAX_VALUE, 100), RangeError);
   });
+
+  it("adds rounded amounts and fees so displayed totals reconcile", () => {
+    const result = processTransaction("Alice", "Bob", 0.015, 100);
+    assert.strictEqual(result.amount, "$0.02");
+    assert.strictEqual(result.fee, "$0.02");
+    assert.strictEqual(result.total, "$0.04");
+  });
+
+  it("retains fees when the amount exceeds safe integer cents", () => {
+    const result = processTransaction("Alice", "Bob", 1e15, 1e-15);
+    assert.strictEqual(result.fee, "$0.01");
+    assert.strictEqual(result.total, "$1000000000000000.01");
+  });
 });
 
 describe("getTransactionSummary", () => {
@@ -87,6 +100,27 @@ describe("getTransactionSummary", () => {
       { amount: Number.MAX_VALUE },
       { amount: Number.MAX_VALUE },
     ]), RangeError);
+  });
+
+  it("rounds exact decimal sums without binary accumulation errors", () => {
+    for (const amounts of [[0.1, 0.7, 0.005], [0.005, 0.7, 0.1]]) {
+      const summary = getTransactionSummary(amounts.map((amount) => ({ amount })));
+      assert.strictEqual(summary.totalAmount, "$0.81");
+    }
+  });
+
+  it("rounds only the aggregate of raw records", () => {
+    const summary = getTransactionSummary([{ amount: 0.004 }, { amount: 0.004 }]);
+    assert.strictEqual(summary.totalAmount, "$0.01");
+  });
+
+  it("supports scientific notation and the full finite input range", () => {
+    assert.strictEqual(getTransactionSummary([{ amount: Number.MIN_VALUE }]).totalAmount, "$0.00");
+    assert.strictEqual(getTransactionSummary([{ amount: Number.MAX_VALUE }]).totalAmount,
+      formatCurrency(Number.MAX_VALUE));
+    assert.strictEqual(getTransactionSummary([{ amount: 1e15 }, { amount: 0.01 }]).totalAmount,
+      "$1000000000000000.01");
+    assert.strictEqual(getTransactionSummary([{ amount: -0 }]).totalAmount, "$0.00");
   });
 });
 
