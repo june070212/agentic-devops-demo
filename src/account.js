@@ -1,7 +1,20 @@
 // banking-utils / src / account.js
 // Account management module for a regulated banking application.
 
-const { formatCurrency } = require("./utils");
+const { formatCurrency, validateAmount } = require("./utils");
+
+function validateInterestInputs(principal, annualRate, years) {
+  if (![principal, annualRate, years].every(validateAmount)) {
+    throw new RangeError("principal, annualRate and years must be non-negative finite numbers");
+  }
+}
+
+function checkResult(result) {
+  if (!Number.isFinite(result)) {
+    throw new RangeError("account calculation exceeds the supported numeric range");
+  }
+  return result;
+}
 
 /**
  * Calculate simple interest on a principal amount.
@@ -14,15 +27,19 @@ const { formatCurrency } = require("./utils");
  * @returns {number} interest earned
  */
 function calculateInterest(principal, annualRate, years) {
-  return principal * (annualRate / 100) * years;
+  validateInterestInputs(principal, annualRate, years);
+  if (principal === 0 || annualRate === 0 || years === 0) return 0;
+  return checkResult(principal * (annualRate / 100) * years);
 }
 
 /**
- * Calculate compound interest.
+ * Calculate compound interest using non-negative finite inputs.
  */
 function calculateCompoundInterest(principal, annualRate, years) {
+  validateInterestInputs(principal, annualRate, years);
+  if (principal === 0 || annualRate === 0 || years === 0) return 0;
   const rate = annualRate / 100;
-  return principal * Math.pow(1 + rate, years) - principal;
+  return checkResult(principal * Math.pow(1 + rate, years) - principal);
 }
 
 /**
@@ -30,7 +47,7 @@ function calculateCompoundInterest(principal, annualRate, years) {
  */
 function getAccountSummary(name, balance, interestRate) {
   const interest = calculateInterest(balance, interestRate, 1);
-  const total = balance + interest;
+  const total = checkResult(balance + interest);
   return {
     accountHolder: name,
     balance: formatCurrency(balance),

@@ -1,6 +1,22 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { runInNewContext } = require('node:vm');
 const { handler } = require('../src/server');
+
+function respond(url) {
+  const response = {
+    writeHead(status, headers) {
+      this.status = status;
+      this.headers = headers;
+    },
+    end(body) {
+      this.body = body;
+    },
+  };
+  handler({ url }, response);
+  return response;
+}
 
 describe('HTTP handler', () => {
   it('escapes user-provided account IDs in the HTML response', () => {
@@ -31,5 +47,72 @@ describe('HTTP handler', () => {
     assert.doesNotMatch(response.body, /'/);
     assert.match(response.body, /Account x&#39; onmouseover=&#39;alert\(1\)<\/h1>/);
     assert.match(response.body, /&quot;accountHolder&quot;:&quot;x&#39; onmouseover=&#39;alert\(1\)&quot;/);
+  });
+
+  it('preserves the missing-balance default and accepts valid numeric balances', () => {
+    for (const url of ['/', '/?balance=0', '/?balance=100.25']) {
+      const response = respond(url);
+      assert.strictEqual(response.status, 200);
+      assert.strictEqual(response.headers['Content-Type'], 'text/html; charset=utf-8');
+      assert.match(response.body, url.includes('100.25') ? /\$100\.25/ : /\$0\.00/);
+    }
+  });
+
+  it('returns 400 for malformed, negative, or non-finite balances', () => {
+    for (const balance of ['', ' ', 'abc', 'NaN', 'Infinity', '-Infinity', '-1', '1e309']) {
+      const response = respond(`/?balance=${encodeURIComponent(balance)}`);
+      assert.strictEqual(response.status, 400);
+      assert.strictEqual(response.headers['Content-Type'], 'text/plain; charset=utf-8');
+      assert.strictEqual(response.body, 'Invalid balance');
+    }
+  });
+
+  it('returns 400 when the projected balance overflows', () => {
+    const response = respond(`/?balance=${encodeURIComponent(Number.MAX_VALUE)}`);
+    assert.strictEqual(response.status, 400);
+    assert.strictEqual(response.body, 'Balance exceeds the supported numeric range');
+  });
+
+  it('returns 400 for malformed URLs', () => {
+    const response = respond('http://[');
+    assert.strictEqual(response.status, 400);
+    assert.strictEqual(response.body, 'Bad Request');
+  });
+});
+
+describe('server port configuration', () => {
+  // Exercise the entry point with a stub listener; do not bind network ports.
+  function start(env) {
+    let listenedPort;
+    const serverModule = { exports: {} };
+    const serverRequire = (name) => {
+      if (name === 'http') {
+        return {
+          createServer: () => ({ listen(port) { listenedPort = port; } }),
+        };
+      }
+      return require(`../src/${name}`);
+    };
+    serverRequire.main = serverModule;
+    const source = readFileSync(require.resolve('../src/server'), 'utf8');
+    runInNewContext(source, {
+      require: serverRequire,
+      module: serverModule,
+      process: { env },
+    });
+    return listenedPort;
+  }
+
+  it('defaults only absent ports and accepts integer ports including zero', () => {
+    assert.strictEqual(start({}), 3000);
+    assert.strictEqual(start({ PORT: '0' }), 0);
+    assert.strictEqual(start({ PORT: '8080' }), 8080);
+    assert.strictEqual(start({ PORT: '65535' }), 65535);
+  });
+
+  it('rejects invalid port configuration before listening', () => {
+    for (const port of ['', ' ', 'abc', '-1', '1.5', '65536', 'Infinity', '0x50']) {
+      assert.throws(() => start({ PORT: port }), /PORT must be an integer between 0 and 65535/);
+    }
   });
 });
