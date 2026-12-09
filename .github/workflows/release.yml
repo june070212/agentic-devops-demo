@@ -8,15 +8,17 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: production
+    # Least privilege: the simulated deploy uses no cloud federation, so only read access is granted.
     permissions:
       contents: read
-      id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - run: npm test
+      - run: npm run lint
       - name: Deploy (simulated)
-        run: echo "Simulated deploy of ${{ github.sha }} — a real job would exchange the OIDC token for short-lived cloud credentials."
+        run: echo "Simulated deploy of $GITHUB_SHA. No cloud access is used."
