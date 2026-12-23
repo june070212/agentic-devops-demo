@@ -45,6 +45,11 @@ function calculateFee(amount, feePercent) {
  * Round the amount and fee to cents before calculating the total.
  */
 function processTransaction(from, to, amount, feePercent = 1.5) {
+  for (const [name, party] of [["from", from], ["to", to]]) {
+    if (typeof party !== "string" || party.trim() === "") {
+      throw new TypeError(`${name} must be a non-empty, non-blank string`);
+    }
+  }
   const fee = calculateFee(amount, feePercent);
   checkAmount(amount + fee, "total");
   const formattedAmount = formatCurrency(amount);
