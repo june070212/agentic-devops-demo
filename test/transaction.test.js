@@ -176,3 +176,13 @@ describe("currency utilities", () => {
     }
   });
 });
+
+// demo(seed): regression test added by the Agentic Workflow demo before CODE.
+describe("processTransaction parties", () => {
+  it("rejects a missing, blank or non-string sender or recipient", () => {
+    for (const bad of [undefined, null, "", "   ", 42]) {
+      assert.throws(() => processTransaction(bad, "Bob", 100), TypeError);
+      assert.throws(() => processTransaction("Alice", bad, 100), TypeError);
+    }
+  });
+});
