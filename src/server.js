@@ -4,6 +4,27 @@ const http = require('http');
 const { getAccountSummary } = require('./account');
 const { validateAmount } = require('./utils');
 
+// Annual interest rate in percent (2 means 2%), as expected by getAccountSummary.
+const ANNUAL_INTEREST_RATE_PERCENT = 2;
+
+// Applied to every response. The page has no scripts, styles or frames.
+const SECURITY_HEADERS = Object.freeze({
+  'Content-Security-Policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store',
+});
+
+function send(res, status, contentType, body) {
+  res.writeHead(status, { ...SECURITY_HEADERS, 'Content-Type': contentType });
+  res.end(body);
+}
+
+function sendText(res, status, body) {
+  send(res, status, 'text/plain; charset=utf-8', body);
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
@@ -19,36 +40,32 @@ function handler(req, res) {
   try {
     url = new URL(req.url, 'http://localhost');
   } catch {
-    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end('Bad Request');
+    sendText(res, 400, 'Bad Request');
     return;
   }
   const id = url.searchParams.get('id') || '';
   const rawBalance = url.searchParams.get('balance');
   const balance = rawBalance === null ? 0 : Number(rawBalance);
   if ((rawBalance !== null && rawBalance.trim() === '') || !validateAmount(balance)) {
-    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end('Invalid balance');
+    sendText(res, 400, 'Invalid balance');
     return;
   }
 
   let summary;
   try {
-    summary = JSON.stringify(getAccountSummary(id, balance, 0.02));
+    summary = JSON.stringify(getAccountSummary(id, balance, ANNUAL_INTEREST_RATE_PERCENT));
   } catch (error) {
     if (error instanceof RangeError) {
-      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end('Balance exceeds the supported numeric range');
+      sendText(res, 400, 'Balance exceeds the supported numeric range');
     } else {
       // Do not log account data or potentially sensitive exception messages.
       console.error('Account summary calculation failed');
-      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end('Internal Server Error');
+      sendText(res, 500, 'Internal Server Error');
     }
     return;
   }
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-  res.end(`<h1>Account ${escapeHtml(id)}</h1><pre>${escapeHtml(summary)}</pre>`);
+  send(res, 200, 'text/html; charset=utf-8',
+    `<h1>Account ${escapeHtml(id)}</h1><pre>${escapeHtml(summary)}</pre>`);
 }
 
 if (require.main === module) {

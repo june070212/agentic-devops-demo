@@ -18,7 +18,41 @@ function respond(url) {
   return response;
 }
 
+const EXPECTED_SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store',
+};
+
+function assertSecurityHeaders(headers) {
+  for (const [name, value] of Object.entries(EXPECTED_SECURITY_HEADERS)) {
+    assert.strictEqual(headers[name], value, `${name} header`);
+  }
+}
+
 describe('HTTP handler', () => {
+  it('sends security headers on success and every error response', () => {
+    for (const [url, status] of [
+      ['/?id=a&balance=10', 200],
+      ['/?balance=abc', 400],
+      ['http://[', 400],
+      [`/?balance=${encodeURIComponent(Number.MAX_VALUE)}`, 400],
+    ]) {
+      const response = respond(url);
+      assert.strictEqual(response.status, status, url);
+      assertSecurityHeaders(response.headers);
+    }
+  });
+
+  it('projects the balance with a 2% annual interest rate', () => {
+    const response = respond('/?id=a&balance=1000');
+    assert.strictEqual(response.status, 200);
+    assert.match(response.body, /&quot;annualInterest&quot;:&quot;\$20\.00&quot;/);
+    assert.match(response.body, /&quot;projectedBalance&quot;:&quot;\$1020\.00&quot;/);
+  });
+
   it('escapes user-provided account IDs in the HTML response', () => {
     const response = {
       writeHead() {},
@@ -118,7 +152,7 @@ describe('HTTP handler', () => {
       assert.doesNotThrow(() => serverModule.exports.handler({ url: '/?id=private&balance=10' }, response));
       assert.strictEqual(response.status, 500);
       assert.strictEqual(response.headers['Content-Type'], 'text/plain; charset=utf-8');
-      assert.strictEqual(response.headers['Cache-Control'], 'no-store');
+      assertSecurityHeaders(response.headers);
       assert.strictEqual(response.body, 'Internal Server Error');
       assert.deepStrictEqual(messages, [['Account summary calculation failed']]);
 
