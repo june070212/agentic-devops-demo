@@ -50,6 +50,9 @@ function processTransaction(from, to, amount, feePercent = 1.5) {
       throw new TypeError(`${name} must be a non-empty, non-blank string`);
     }
   }
+  if (from.trim() === to.trim()) {
+    throw new RangeError("from and to must be different parties");
+  }
   const fee = calculateFee(amount, feePercent);
   checkAmount(amount + fee, "total");
   const formattedAmount = formatCurrency(amount);

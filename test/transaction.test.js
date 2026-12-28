@@ -186,3 +186,12 @@ describe("processTransaction parties", () => {
     }
   });
 });
+
+// demo(seed-2): regression test added by the Agentic Workflow demo before CODE.
+describe("processTransaction self-transfer", () => {
+  it("rejects a transfer to the same party", () => {
+    assert.throws(() => processTransaction("Alice", "Alice", 100), RangeError);
+    assert.throws(() => processTransaction(" Alice", "Alice ", 100), RangeError);
+    assert.strictEqual(processTransaction("Alice", "Bob", 100).total, "$101.50");
+  });
+});
